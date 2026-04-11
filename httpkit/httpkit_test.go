@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/suharsh/homelab-commons/httpkit"
+	"github.com/Suharsh329/homelab-commons/httpkit"
 )
 
 // --- JSON Helpers ---

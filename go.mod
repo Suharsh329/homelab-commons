@@ -1,4 +1,4 @@
-module github.com/suharsh/homelab-commons
+module github.com/Suharsh329/homelab-commons
 
 go 1.25.0
 

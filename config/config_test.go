@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/suharsh/homelab-commons/config"
+	"github.com/Suharsh329/homelab-commons/config"
 )
 
 type AppConfig struct {

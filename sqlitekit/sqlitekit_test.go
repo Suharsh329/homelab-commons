@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/suharsh/homelab-commons/sqlitekit"
+	"github.com/Suharsh329/homelab-commons/sqlitekit"
 )
 
 func TestOpen_CreatesDB(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/suharsh/homelab-commons/aiclient"
+	"github.com/Suharsh329/homelab-commons/aiclient"
 )
 
 // --- Ollama Client Tests ---
