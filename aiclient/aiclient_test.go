@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Suharsh329/homelab-commons/aiclient"
@@ -18,10 +19,10 @@ func TestOllama_Complete(t *testing.T) {
 			t.Errorf("path = %q, want /api/generate", r.URL.Path)
 		}
 		json.NewEncoder(w).Encode(map[string]any{
-			"response": "Hello from Ollama",
-			"model":    "llama3",
-			"prompt_eval_count":   10,
-			"eval_count":          5,
+			"response":          "Hello from Ollama",
+			"model":             "llama3",
+			"prompt_eval_count": 10,
+			"eval_count":        5,
 		})
 	}))
 	defer srv.Close()
@@ -236,4 +237,18 @@ func (m *mockClient) Embed(_ context.Context, _ string) ([]float32, error) {
 
 func (m *mockClient) Available(_ context.Context) bool {
 	return m.available
+}
+
+func TestClaude_ErrorStatus(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+		w.Write([]byte(`{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}`))
+	}))
+	defer srv.Close()
+
+	c := aiclient.NewClaude(srv.URL, "bad", "claude-haiku-5-5")
+	_, err := c.Complete(context.Background(), aiclient.CompletionRequest{UserMessage: "hi"})
+	if err == nil || !strings.Contains(err.Error(), "invalid x-api-key") {
+		t.Fatalf("err = %v, want one naming the API error", err)
+	}
 }

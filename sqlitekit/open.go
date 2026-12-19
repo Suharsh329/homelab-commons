@@ -32,10 +32,15 @@ func Open(path string, opts ...Option) (*sql.DB, error) {
 		opt(&o)
 	}
 
+	// Each _pragma runs on every new connection the pool opens, so all of them
+	// get foreign keys and the busy timeout, not only the first.
 	params := url.Values{}
-	params.Set("_pragma", "journal_mode(wal)")
-	params.Set("_pragma", "foreign_keys(1)")
-	params.Set("_pragma", "busy_timeout(5000)")
+	params.Add("_pragma", "busy_timeout(5000)")
+	params.Add("_pragma", "foreign_keys(1)")
+	params.Add("_pragma", "synchronous(normal)")
+	if !o.readOnly {
+		params.Add("_pragma", "journal_mode(wal)")
+	}
 
 	mode := "rwc"
 	if o.readOnly {
@@ -49,17 +54,9 @@ func Open(path string, opts ...Option) (*sql.DB, error) {
 		return nil, fmt.Errorf("sqlitekit: open: %w", err)
 	}
 
-	// Apply pragmas that can't be set via DSN reliably
-	pragmas := []string{
-		"PRAGMA journal_mode=WAL",
-		"PRAGMA foreign_keys=ON",
-		"PRAGMA busy_timeout=5000",
-	}
-	for _, p := range pragmas {
-		if _, err := db.Exec(p); err != nil {
-			db.Close()
-			return nil, fmt.Errorf("sqlitekit: %s: %w", p, err)
-		}
+	if err := db.Ping(); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("sqlitekit: open %s: %w", path, err)
 	}
 
 	if !o.readOnly {

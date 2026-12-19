@@ -62,6 +62,18 @@ func (c *ClaudeClient) Complete(ctx context.Context, req CompletionRequest) (*Co
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		var apiErr struct {
+			Error struct {
+				Type    string `json:"type"`
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		json.NewDecoder(resp.Body).Decode(&apiErr)
+		return nil, fmt.Errorf("aiclient: claude complete: status %d: %s %s",
+			resp.StatusCode, apiErr.Error.Type, apiErr.Error.Message)
+	}
+
 	var result struct {
 		Content []struct {
 			Type string `json:"type"`

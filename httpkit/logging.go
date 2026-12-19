@@ -17,6 +17,12 @@ func (rw *responseWriter) WriteHeader(code int) {
 	rw.ResponseWriter.WriteHeader(code)
 }
 
+// Unwrap lets http.ResponseController reach the underlying writer, so
+// flushing (for server-sent events and streaming) still works behind Logging.
+func (rw *responseWriter) Unwrap() http.ResponseWriter {
+	return rw.ResponseWriter
+}
+
 // Logging returns middleware that logs each request with method, path, status, and duration.
 // If logger is nil, it uses the standard log package.
 func Logging(logger *log.Logger) func(http.Handler) http.Handler {
