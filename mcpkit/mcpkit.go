@@ -8,10 +8,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/google/jsonschema-go/jsonschema"
@@ -96,10 +98,10 @@ func add(server *mcp.Server, mux *http.ServeMux, t Tool) {
 				return say("arguments: "+err.Error(), true), nil
 			}
 			if err := rules.Validate(plain); err != nil {
-				return say("arguments: "+err.Error(), true), nil
+				return say(wrong(err, schema), true), nil
 			}
 		} else if err := rules.Validate(args); err != nil {
-			return say("arguments: "+err.Error(), true), nil
+			return say(wrong(err, schema), true), nil
 		}
 		r, err := request(ctx, method, path, args)
 		if err != nil {
@@ -109,6 +111,43 @@ func add(server *mcp.Server, mux *http.ServeMux, t Tool) {
 		mux.ServeHTTP(w, r)
 		return reply(w, t.Out), nil
 	})
+}
+
+// wrong says what was wrong with the arguments and which ones there are, so a
+// client that guessed a name can put it right.
+func wrong(err error, schema *jsonschema.Schema) string {
+	why := err.Error()
+	if i := strings.LastIndex(why, "validating /"); i >= 0 {
+		_, why, _ = strings.Cut(why[i:], ": ")
+	}
+	return "arguments: " + strings.TrimPrefix(why, "validating root: ") + ". They are: " + outline(schema)
+}
+
+// outline lists a schema's fields, those that can be left out with a question
+// mark, and the fields of a list or a part in braces.
+func outline(s *jsonschema.Schema) string {
+	if len(s.Properties) == 0 {
+		return "none"
+	}
+	names := s.PropertyOrder
+	if len(names) == 0 {
+		names = slices.Sorted(maps.Keys(s.Properties))
+	}
+	fields := make([]string, len(names))
+	for i, name := range names {
+		field := s.Properties[name]
+		if !slices.Contains(s.Required, name) {
+			name += "?"
+		}
+		switch {
+		case field.Items != nil && len(field.Items.Properties) > 0:
+			name += " [{" + outline(field.Items) + "}]"
+		case len(field.Properties) > 0:
+			name += " {" + outline(field) + "}"
+		}
+		fields[i] = name
+	}
+	return strings.Join(fields, ", ")
 }
 
 // request turns a tool call into the API request it stands for.

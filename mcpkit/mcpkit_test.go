@@ -15,8 +15,14 @@ import (
 )
 
 type noteIn struct {
-	Text string   `json:"text" jsonschema:"What it says"`
-	Tags []string `json:"tags,omitempty"`
+	Text  string   `json:"text" jsonschema:"What it says"`
+	Tags  []string `json:"tags,omitempty"`
+	Links []link   `json:"links,omitempty"`
+}
+
+type link struct {
+	URL   string `json:"url"`
+	Title string `json:"title,omitempty"`
 }
 
 type editNote struct {
@@ -143,6 +149,23 @@ func TestBadArgumentsNeverReachTheAPI(t *testing.T) {
 	}
 	if *got != (seen{}) {
 		t.Errorf("the API was sent %+v", *got)
+	}
+}
+
+func TestARefusalNamesTheFields(t *testing.T) {
+	srv, _ := setup(t, "k")
+	s, err := connect(srv, "k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	got, bad := call(t, s, "add_note", map[string]any{"text": "a", "links": []map[string]any{{"href": "x"}}})
+	if want := `arguments: unexpected additional properties ["href"]. They are: text, tags?, links? [{url, title?}]`; !bad || got != want {
+		t.Errorf("said %q, want %q", got, want)
+	}
+	got, _ = call(t, s, "add_note", nil)
+	if !strings.Contains(got, `missing properties: ["text"]. They are: text,`) {
+		t.Errorf("said %q", got)
 	}
 }
 
