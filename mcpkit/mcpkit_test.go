@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/Suharsh329/homelab-commons/mcpkit/mcptest"
 )
 
 type noteIn struct {
@@ -181,6 +183,23 @@ func TestToolsSayWhatTheyDo(t *testing.T) {
 		if kinds[k] != v {
 			t.Errorf("%s %s, want %s", k, kinds[k], v)
 		}
+	}
+}
+
+func TestTheTestClient(t *testing.T) {
+	srv, _ := setup(t, "k")
+	c, err := mcptest.Connect(t, srv.Config.Handler, "k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.Must("find_notes", map[string]any{"q": "a"}); got != `[{"id":1,"text":"a"}]` {
+		t.Errorf("find_notes = %s", got)
+	}
+	if text, refused := c.Call("edit_note", map[string]any{"id": 7, "text": ""}); !refused || text != "text: say something" {
+		t.Errorf("edit_note = %q, refused %v", text, refused)
+	}
+	if c.Tools()["add_note"] == nil {
+		t.Error("add_note isn't listed")
 	}
 }
 
